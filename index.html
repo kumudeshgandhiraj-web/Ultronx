@@ -1,0 +1,1168 @@
+<title>ULTRONX</title>
+<meta name="claude:search" content="A sci-fi AI command deck named Ultronx with a rotating gold sphere. You drag, pinch, double-tap and hold the sphere with mouse or touch, type or speak commands, and hear spoken replies. Dark HUD with telemetry, a console log and a voice waveform ring. Similar to a JARVIS or Ultron style assistant interface.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  /* Layout: three-column command deck. Telemetry left, gold sphere center, console right, command dock below. */
+  --bg: #060508;
+  --panel: #0c0907;
+  --line: #3b2b13;
+  --gold: #e6b64c;
+  --gold-hi: #ffe7a3;
+  --ember: #9a4a14;
+  --red: #d23a24;
+  --ink: #f1e4c2;
+  --dim: #8d7b55;
+  --display: "Chakra Petch", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+.alert {
+  --gold: #e8543a;
+  --gold-hi: #ffb4a0;
+  --line: #4a1b12;
+  --ink: #f6d9d1;
+  --dim: #a2675a;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.5 var(--mono);
+  padding-block: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background-image:
+    radial-gradient(60% 50% at 50% 42%, rgba(154, 74, 20, 0.20), transparent 70%),
+    linear-gradient(rgba(230, 182, 76, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(230, 182, 76, 0.035) 1px, transparent 1px);
+  background-size: auto, 44px 44px, 44px 44px;
+  background-attachment: fixed;
+}
+.app {
+  max-width: 1500px;
+  margin: 0 auto;
+  min-height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+  transition: --gold 0.4s;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.mark {
+  margin: 0;
+  font: 700 28px/1 var(--display);
+  letter-spacing: 0.34em;
+  color: var(--ink);
+}
+.mark span { color: var(--gold); }
+.sub {
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--dim);
+  flex: 1;
+  min-width: 0;
+}
+.pill {
+  font: 600 12px var(--display);
+  letter-spacing: 0.2em;
+  padding: 6px 14px;
+  border: 1px solid var(--gold);
+  color: var(--gold-hi);
+  background: rgba(230, 182, 76, 0.08);
+  min-width: 150px;
+  text-align: center;
+}
+.alert .pill { background: rgba(232, 84, 58, 0.14); animation: blink 0.9s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0.55; } }
+
+.deck {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr) 340px;
+  gap: 12px;
+  min-height: 0;
+}
+.panel {
+  position: relative;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(12, 9, 7, 0.82), rgba(8, 6, 5, 0.82));
+  min-width: 0;
+}
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--gold), var(--gold)) top left / 14px 1px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) top left / 1px 14px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) top right / 14px 1px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) top right / 1px 14px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) bottom left / 14px 1px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) bottom left / 1px 14px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) bottom right / 14px 1px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) bottom right / 1px 14px no-repeat;
+}
+.label {
+  font: 600 11px var(--display);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin: 0 0 10px;
+}
+
+.tele { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.rows { margin: 0; display: grid; gap: 7px; }
+.row { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; }
+.row dt { color: var(--dim); letter-spacing: 0.08em; }
+.row dd { margin: 0; color: var(--gold-hi); font-variant-numeric: tabular-nums; text-align: right; }
+.meters { display: grid; gap: 10px; }
+.meter small { display: block; font-size: 10px; letter-spacing: 0.18em; color: var(--dim); margin-bottom: 4px; }
+.bar { height: 5px; background: rgba(230, 182, 76, 0.12); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 100%; background: var(--gold); transform-origin: left; transform: scaleX(0); }
+
+.stage { position: relative; min-height: 460px; overflow: hidden; }
+#orb { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; display: block; }
+#orb:active { cursor: grabbing; }
+.gesture {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  font: 600 11px var(--display);
+  letter-spacing: 0.22em;
+  color: var(--gold);
+  pointer-events: none;
+}
+.hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--dim);
+  pointer-events: none;
+}
+
+.console { display: flex; flex-direction: column; padding: 16px; min-height: 0; }
+#log {
+  flex: 1;
+  min-height: 0;
+  max-height: calc(100vh - 230px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.ln { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.ln b { display: block; font: 600 10px var(--display); letter-spacing: 0.24em; margin-bottom: 2px; }
+.ln.you b { color: var(--dim); }
+.ln.you { color: var(--ink); }
+.ln.ai b { color: var(--gold); }
+.ln.ai { color: var(--gold-hi); }
+.ln.sys { color: var(--dim); font-size: 11px; letter-spacing: 0.04em; }
+
+.dock { padding: 12px; display: grid; gap: 10px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip {
+  font: 600 11px var(--display);
+  letter-spacing: 0.2em;
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--gold);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--gold); color: var(--gold-hi); }
+.entry { display: flex; gap: 8px; align-items: stretch; }
+#in {
+  flex: 1;
+  min-width: 0;
+  font: 500 15px var(--mono);
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--line);
+  padding: 12px 14px;
+  caret-color: var(--gold);
+}
+#in::placeholder { color: var(--dim); }
+#in:focus { outline: 1px solid var(--gold); outline-offset: 0; border-color: var(--gold); }
+.btn {
+  width: 48px;
+  display: grid;
+  place-items: center;
+  background: rgba(230, 182, 76, 0.06);
+  border: 1px solid var(--line);
+  color: var(--gold);
+  cursor: pointer;
+}
+.btn:hover { border-color: var(--gold); color: var(--gold-hi); }
+.btn:focus-visible, .chip:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.btn[aria-pressed="true"] { background: var(--gold); color: #120c04; border-color: var(--gold-hi); }
+.btn[hidden] { display: none !important; }
+.btn.off { opacity: 0.45; }
+
+.keybox { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--line); }
+.keybox[hidden] { display: none; }
+.keybox input, .keybox select { min-width: 0; font: 500 13px var(--mono); color: var(--ink); background: rgba(0, 0, 0, 0.45); border: 1px solid var(--line); padding: 9px 10px; }
+.keybox input:focus, .keybox select:focus { outline: 1px solid var(--gold); border-color: var(--gold); }
+.keybox select option { background: #0c0907; color: var(--ink); }
+.keybox p { grid-column: 1 / -1; margin: 0; font-size: 11px; color: var(--dim); }
+@media (max-width: 700px) { .keybox { grid-template-columns: 1fr 1fr; } .keybox input { grid-column: 1 / -1; } }
+.camBox { position: absolute; right: 12px; bottom: 40px; width: 160px; height: 120px; border: 1px solid var(--gold); background: #000; overflow: hidden; }
+.camBox video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: 0.55; display: block; }
+.camBox canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.camBox[hidden] { display: none; }
+@media (max-width: 1100px) {
+  .deck { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: 420px; order: 1; }
+  .console { order: 2; }
+  .tele { order: 3; }
+  .rows { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); column-gap: 24px; }
+  #log { max-height: 320px; }
+  .mark { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alert .pill { animation: none; }
+}
+</style>
+
+<div class="app" id="app">
+  <header class="top">
+    <h1 class="mark">ULTRON<span>X</span></h1>
+    <div class="sub">Autonomous interface</div>
+    <div class="pill" id="pill" role="status">STANDBY</div>
+  </header>
+
+  <main class="deck">
+    <aside class="panel tele" aria-label="Telemetry">
+      <div>
+        <h2 class="label">Telemetry</h2>
+        <dl class="rows">
+          <div class="row"><dt>STATE</dt><dd id="t-state">STANDBY</dd></div>
+          <div class="row"><dt>UPTIME</dt><dd id="t-up">00:00</dd></div>
+          <div class="row"><dt>FRAME RATE</dt><dd id="t-fps">--</dd></div>
+          <div class="row"><dt>YAW</dt><dd id="t-yaw">0°</dd></div>
+          <div class="row"><dt>PITCH</dt><dd id="t-pitch">0°</dd></div>
+          <div class="row"><dt>SCALE</dt><dd id="t-scale">100%</dd></div>
+          <div class="row"><dt>VOICE IN</dt><dd id="t-vin">LINKING</dd></div>
+          <div class="row"><dt>VOICE OUT</dt><dd id="t-vout">--</dd></div>
+          <div class="row"><dt>CAMERA</dt><dd id="t-cam">N/A</dd></div>
+          <div class="row"><dt>LANGUAGE CORE</dt><dd id="t-core">LINKING</dd></div>
+        </dl>
+      </div>
+      <div class="meters">
+        <div class="meter"><small>HAND DRIVE</small><div class="bar"><i id="m-drive"></i></div></div>
+        <div class="meter"><small>VOICE LEVEL</small><div class="bar"><i id="m-voice"></i></div></div>
+        <div class="meter"><small>CORE CHARGE</small><div class="bar"><i id="m-charge"></i></div></div>
+      </div>
+    </aside>
+
+    <section class="panel stage" aria-label="Ultronx sphere">
+      <canvas id="orb" aria-label="Gold Ultronx sphere. Drag to rotate, pinch or scroll to scale, double-tap to expand, hold to charge."></canvas>
+      <div class="gesture" id="gest">HAND · IDLE</div>
+      <div class="hint">drag · pinch · double-tap · hold</div>
+      <div class="camBox" id="camBox" hidden><video id="camVid" playsinline muted></video><canvas id="camCv" width="160" height="120"></canvas></div>
+    </section>
+
+    <section class="panel console" aria-label="Console">
+      <h2 class="label">Console</h2>
+      <div id="log" role="log" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <form class="panel dock" id="f" autocomplete="off">
+    <div class="chips" role="group" aria-label="Quick commands">
+      <button type="button" class="chip" data-cmd="status">STATUS</button>
+      <button type="button" class="chip" data-cmd="scan">SCAN</button>
+      <button type="button" class="chip" data-cmd="red alert">ALERT</button>
+      <button type="button" class="chip" data-cmd="stand down">STAND DOWN</button>
+      <button type="button" class="chip" data-cmd="expand">EXPAND</button>
+      <button type="button" class="chip" data-cmd="collapse">COLLAPSE</button>
+      <button type="button" class="chip" data-cmd="help">HELP</button>
+    </div>
+    <div class="keybox" id="keybox" hidden>
+      <input id="apikey" type="password" placeholder="Groq API key (gsk_...)" aria-label="API key" autocomplete="off" spellcheck="false">
+      <select id="model" aria-label="Model"><option value="llama-3.1-8b-instant">Llama 3.1 8B · fastest</option><option value="llama-3.3-70b-versatile">Llama 3.3 70B · smarter</option></select>
+      <button type="button" class="chip" id="keysave">SAVE</button>
+      <button type="button" class="chip" id="keyclear">CLEAR</button>
+      <p>The key is stored only in this browser on this device and is sent only to api.groq.com. It is never written into the file.</p>
+    </div>
+    <div class="entry">
+      <input id="in" type="text" placeholder="Speak or type a command, then press Enter" aria-label="Command" enterkeyhint="send">
+      <button type="button" class="btn" id="keybtn" aria-label="API key" title="API key">
+        <svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg>
+      </button>
+      <button type="button" class="btn" id="cam" aria-pressed="false" aria-label="Camera hand control" title="Camera hand control" hidden>
+        <svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      </button>
+      <button type="button" class="btn" id="mic" aria-pressed="false" aria-label="Voice command" title="Voice command" hidden>
+        <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <button type="button" class="btn" id="vo" aria-pressed="true" aria-label="Voice reply" title="Voice reply" hidden>
+        <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      </button>
+      <button type="submit" class="btn" aria-label="Send" title="Send">
+        <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const TAU = Math.PI * 2;
+  const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const app = $("app"), cv = $("orb"), ctx = cv.getContext("2d");
+  const logEl = $("log"), input = $("in"), micBtn = $("mic"), voBtn = $("vo");
+
+  /* ---------- state ---------- */
+  const S = {
+    yaw: 0.6, pitch: 0.22, vy: 0, auto: RM ? 0.05 : 0.32, autoBase: RM ? 0.05 : 0.32,
+    scale: 1, expand: 0, expandT: 0, alert: 0, alertT: 0,
+    charge: 0, chargeT: 0, pulse: 0, scan: -1, amp: 0, drive: 0, t: 0
+  };
+  let listening = false, speaking = false, thinking = false, alertOn = false;
+  let voiceOn = true, dict = null, sampler = null, busy = false;
+  const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
+  const history = [];
+  const t0 = Date.now();
+
+  /* ---------- colours ---------- */
+  const GH = [255, 231, 163], G = [230, 182, 76], EM = [154, 74, 20], DK = [24, 10, 4];
+  const RH = [255, 170, 148], R = [226, 72, 48], RE = [120, 22, 12], RD = [30, 6, 4];
+  const mx = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+  /* ---------- canvas ---------- */
+  let W = 0, H = 0, cx = 0, cy = 0;
+  function resize() {
+    const r = cv.getBoundingClientRect();
+    const d = Math.min(2, window.devicePixelRatio || 1);
+    W = r.width; H = r.height; cx = W / 2; cy = H / 2;
+    cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+  }
+  new ResizeObserver(resize).observe(cv);
+  resize();
+
+  function rot(x, y, z) {
+    const cyw = Math.cos(S.yaw), syw = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch);
+    const x1 = x * cyw + z * syw, z1 = -x * syw + z * cyw;
+    return [x1, y * cp - z1 * sp, y * sp + z1 * cp];
+  }
+
+  const FIB = [];
+  for (let i = 0; i < 360; i++) {
+    const y = 1 - 2 * (i + 0.5) / 360, r = Math.sqrt(1 - y * y), th = i * 2.39996;
+    FIB.push([r * Math.cos(th), y, r * Math.sin(th)]);
+  }
+  const RINGS = [
+    { r: 1.38, tx: 1.15, tz: 0.20, spd: 0.35, w: 2.4, n: 6, ph: 0 },
+    { r: 1.62, tx: 0.55, tz: -0.50, spd: -0.22, w: 1.7, n: 9, ph: 1 },
+    { r: 1.86, tx: -0.35, tz: 0.90, spd: 0.14, w: 1.1, n: 14, ph: 2 }
+  ];
+
+  function ringPoint(ring, a, scaleR) {
+    let x = Math.cos(a) * scaleR, y = 0, z = Math.sin(a) * scaleR;
+    const c1 = Math.cos(ring.tx), s1 = Math.sin(ring.tx);
+    let y1 = y * c1 - z * s1, z1 = y * s1 + z * c1;
+    const c2 = Math.cos(ring.tz), s2 = Math.sin(ring.tz);
+    const x2 = x * c2 - y1 * s2, y2 = x * s2 + y1 * c2;
+    return rot(x2, y2, z1);
+  }
+
+  function drawRings(pass, Rr, cols) {
+    RINGS.forEach((ring, i) => {
+      const sr = ring.r * (1 + 0.32 * S.expand);
+      const arc = TAU / ring.n, len = arc * 0.7, steps = 10;
+      for (let k = 0; k < ring.n; k++) {
+        const a0 = ring.ph + k * arc;
+        const pts = [];
+        let zs = 0;
+        for (let s = 0; s <= steps; s++) {
+          const p = ringPoint(ring, a0 + len * s / steps, sr);
+          pts.push(p); zs += p[2];
+        }
+        zs /= pts.length;
+        if ((pass === "back") !== (zs < 0)) continue;
+        const depth = 0.35 + 0.65 * (zs + 1) / 2;
+        ctx.beginPath();
+        pts.forEach((p, j) => {
+          const X = cx + p[0] * Rr, Y = cy - p[1] * Rr;
+          j ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+        });
+        ctx.lineWidth = ring.w * (0.7 + 0.5 * depth);
+        ctx.strokeStyle = rgba(i === 0 ? cols.hi : cols.mid, 0.25 + 0.7 * depth);
+        ctx.stroke();
+      }
+      if (i === 2) {
+        ctx.beginPath();
+        for (let k = 0; k < 72; k++) {
+          const a = ring.ph + k / 72 * TAU;
+          const p = ringPoint(ring, a, sr), q = ringPoint(ring, a, sr * 1.035);
+          if ((pass === "back") !== (p[2] < 0)) continue;
+          ctx.moveTo(cx + p[0] * Rr, cy - p[1] * Rr);
+          ctx.lineTo(cx + q[0] * Rr, cy - q[1] * Rr);
+        }
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = rgba(cols.mid, pass === "back" ? 0.25 : 0.6);
+        ctx.stroke();
+      }
+    });
+  }
+
+  function surface(Rr, cols) {
+    const buckets = Array.from({ length: 6 }, () => new Path2D());
+    const eq = new Path2D();
+    const seg = (a, b, path) => {
+      const z = (a[2] + b[2]) / 2;
+      if (z <= 0.02) return;
+      const p = path || buckets[Math.min(5, Math.floor(z * 6))];
+      p.moveTo(cx + a[0] * Rr, cy - a[1] * Rr);
+      p.lineTo(cx + b[0] * Rr, cy - b[1] * Rr);
+    };
+    for (let lat = -75; lat <= 75; lat += 15) {
+      const la = lat * Math.PI / 180, y = Math.sin(la), r = Math.cos(la);
+      let prev = rot(r, y, 0);
+      for (let k = 1; k <= 72; k++) {
+        const a = k / 72 * TAU, cur = rot(r * Math.cos(a), y, r * Math.sin(a));
+        seg(prev, cur, lat === 0 ? eq : null);
+        prev = cur;
+      }
+    }
+    for (let m = 0; m < 8; m++) {
+      const a = m / 8 * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
+      let prev = rot(ca, 0, sa);
+      for (let k = 1; k <= 72; k++) {
+        const t = k / 72 * TAU, cur = rot(Math.cos(t) * ca, Math.sin(t), Math.cos(t) * sa);
+        seg(prev, cur);
+        prev = cur;
+      }
+    }
+    ctx.lineWidth = 1;
+    buckets.forEach((p, i) => { ctx.strokeStyle = rgba(cols.hi, 0.06 + i * 0.07); ctx.stroke(p); });
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = rgba(cols.hi, 0.75);
+    ctx.stroke(eq);
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - (frame.last || now)) / 1000 || 0.016);
+    frame.last = now;
+    S.t += dt;
+    frame.fps = (frame.fps || 60) * 0.92 + (1 / Math.max(dt, 0.001)) * 0.08;
+
+    // physics
+    if (!drag.active && !cam.grabbing) {
+      S.vy *= Math.exp(-dt * 2.2);
+      S.pitch += (0.22 - S.pitch) * Math.min(1, dt * 0.6);
+    }
+    S.yaw += (S.auto + S.vy) * dt;
+    S.expand += (S.expandT - S.expand) * Math.min(1, dt * 3);
+    S.alert += (S.alertT - S.alert) * Math.min(1, dt * 2.5);
+    S.charge += (S.chargeT - S.charge) * Math.min(1, dt * 2.2);
+    if (S.pulse > 0) S.pulse = Math.max(0, S.pulse - dt * 0.9);
+    if (S.scan >= 0) { S.scan += dt / 2.2; if (S.scan > 1.05) S.scan = -1; }
+    const ampTarget = speaking ? 0.28 : listening ? 0.12 : 0.04;
+    S.amp += (Math.max(ampTarget, 0) - S.amp) * Math.min(1, dt * (S.amp > ampTarget ? 4 : 10));
+    S.drive = Math.min(1, Math.abs(S.vy) / 4);
+    RINGS.forEach((r) => { r.ph += (r.spd * (1 + S.charge * 4) * (thinking ? 3 : 1)) * dt; });
+
+    // colours
+    const cols = {
+      hi: mx(GH, RH, S.alert), mid: mx(G, R, S.alert), em: mx(EM, RE, S.alert), dk: mx(DK, RD, S.alert)
+    };
+    const base = Math.min(W, H) * 0.205 * S.scale;
+    const bump = 1 + 0.035 * S.amp * 3 + 0.04 * S.charge + 0.5 * 0;
+    const Rr = base * bump;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // aura
+    const aura = ctx.createRadialGradient(cx, cy, Rr * 0.4, cx, cy, Rr * 2.6);
+    const glow = 0.18 + 0.25 * S.charge + 0.2 * S.amp + 0.05 * Math.sin(S.t * 1.6);
+    aura.addColorStop(0, rgba(cols.mid, glow));
+    aura.addColorStop(1, rgba(cols.mid, 0));
+    ctx.fillStyle = aura;
+    ctx.fillRect(0, 0, W, H);
+
+    // voice ring (screen space)
+    const vr = base * 2.12;
+    const bars = 144;
+    ctx.beginPath();
+    for (let i = 0; i < bars; i++) {
+      const a = i / bars * TAU;
+      const wob = 0.5 + 0.5 * Math.sin(i * 0.7 + S.t * 9) * Math.sin(i * 0.23 - S.t * 5);
+      const len = 3 + (RM ? 0 : (S.amp * 70 * wob)) + (speaking ? 2 : 0);
+      ctx.moveTo(cx + Math.cos(a) * vr, cy + Math.sin(a) * vr);
+      ctx.lineTo(cx + Math.cos(a) * (vr + len), cy + Math.sin(a) * (vr + len));
+    }
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = rgba(cols.mid, 0.55);
+    ctx.stroke();
+    if (thinking) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, vr - 8, S.t * 3.2, S.t * 3.2 + 1.3);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = rgba(cols.hi, 0.9);
+      ctx.stroke();
+    }
+
+    drawRings("back", Rr, cols);
+
+    // sphere body
+    const sr = Rr * (1 + 0.05 * S.expand);
+    const g = ctx.createRadialGradient(cx - sr * 0.36, cy - sr * 0.42, sr * 0.05, cx, cy, sr * 1.02);
+    g.addColorStop(0, rgba(cols.hi, 1));
+    g.addColorStop(0.28, rgba(cols.mid, 1));
+    g.addColorStop(0.66, rgba(cols.em, 1));
+    g.addColorStop(1, rgba(cols.dk, 1));
+    ctx.beginPath();
+    ctx.arc(cx, cy, sr, 0, TAU);
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // core light under the shell
+    if (S.charge > 0.02 || S.amp > 0.1) {
+      const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, sr);
+      cg.addColorStop(0, rgba(cols.hi, 0.35 * S.charge + 0.25 * S.amp));
+      cg.addColorStop(1, rgba(cols.hi, 0));
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.arc(cx, cy, sr, 0, TAU); ctx.fill();
+    }
+
+    surface(sr, cols);
+
+    // points
+    ctx.fillStyle = rgba(cols.hi, 1);
+    for (let i = 0; i < FIB.length; i++) {
+      const p = rot(FIB[i][0], FIB[i][1], FIB[i][2]);
+      if (p[2] < 0.05) continue;
+      ctx.globalAlpha = 0.15 + 0.75 * p[2];
+      ctx.fillRect(cx + p[0] * sr - 0.8, cy - p[1] * sr - 0.8, 1.6, 1.6);
+    }
+    ctx.globalAlpha = 1;
+
+    // specular
+    const sp = ctx.createRadialGradient(cx - sr * 0.38, cy - sr * 0.44, 0, cx - sr * 0.38, cy - sr * 0.44, sr * 0.45);
+    sp.addColorStop(0, "rgba(255,250,230,0.5)");
+    sp.addColorStop(1, "rgba(255,250,230,0)");
+    ctx.fillStyle = sp;
+    ctx.beginPath(); ctx.arc(cx, cy, sr, 0, TAU); ctx.fill();
+
+    // scan sweep
+    if (S.scan >= 0) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, sr * 1.9, 0, TAU); ctx.clip();
+      const y = cy - sr * 1.9 + sr * 3.8 * Math.min(1, S.scan);
+      const lg = ctx.createLinearGradient(0, y - 24, 0, y + 2);
+      lg.addColorStop(0, rgba(cols.hi, 0));
+      lg.addColorStop(1, rgba(cols.hi, 0.5));
+      ctx.fillStyle = lg;
+      ctx.fillRect(cx - sr * 1.9, y - 24, sr * 3.8, 26);
+      ctx.fillStyle = rgba(cols.hi, 0.95);
+      ctx.fillRect(cx - sr * 1.9, y, sr * 3.8, 1.5);
+      ctx.restore();
+    }
+
+    // release pulse
+    if (S.pulse > 0) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, sr * (1 + (1 - S.pulse) * 1.6), 0, TAU);
+      ctx.lineWidth = 2 + S.pulse * 4;
+      ctx.strokeStyle = rgba(cols.hi, S.pulse * 0.9);
+      ctx.stroke();
+    }
+
+    drawRings("front", sr, cols);
+
+    // meters + readouts
+    if (!frame.ui || now - frame.ui > 120) {
+      frame.ui = now;
+      $("t-fps").textContent = Math.round(frame.fps) + " FPS";
+      $("t-yaw").textContent = Math.round(((S.yaw * 180 / Math.PI) % 360 + 360) % 360) + "°";
+      $("t-pitch").textContent = Math.round(S.pitch * 180 / Math.PI) + "°";
+      $("t-scale").textContent = Math.round(S.scale * 100) + "%";
+      const s = Math.floor((Date.now() - t0) / 1000);
+      $("t-up").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      $("m-drive").style.transform = `scaleX(${S.drive.toFixed(3)})`;
+      $("m-voice").style.transform = `scaleX(${Math.min(1, S.amp * 2.2).toFixed(3)})`;
+      $("m-charge").style.transform = `scaleX(${S.charge.toFixed(3)})`;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- hand control (mouse and touch) ---------- */
+  const ptrs = new Map();
+  const drag = { active: false, lx: 0, ly: 0, lt: 0, moved: 0, start: 0, holdT: 0, holding: false, pinch: 0 };
+  let lastTap = 0, gestLabel = "";
+  function gesture(label) {
+    if (label === gestLabel) return;
+    gestLabel = label;
+    $("gest").textContent = "HAND · " + label;
+  }
+  const dist = () => { const p = [...ptrs.values()]; return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); };
+
+  cv.addEventListener("pointerdown", (e) => {
+    cv.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 1) {
+      Object.assign(drag, { active: true, lx: e.clientX, ly: e.clientY, lt: performance.now(), moved: 0, start: performance.now(), holding: false });
+      clearTimeout(drag.holdT);
+      drag.holdT = setTimeout(() => {
+        if (ptrs.size === 1 && drag.moved < 8) {
+          drag.holding = true; S.chargeT = 1; gesture("HOLD · CHARGING");
+        }
+      }, 650);
+      gesture("GRIP");
+    } else if (ptrs.size === 2) {
+      clearTimeout(drag.holdT);
+      drag.pinch = dist();
+      gesture("PINCH");
+    }
+  });
+  cv.addEventListener("pointermove", (e) => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 2) {
+      const d = dist();
+      if (drag.pinch > 0) S.scale = Math.max(0.55, Math.min(1.6, S.scale * d / drag.pinch));
+      drag.pinch = d;
+      return;
+    }
+    const now = performance.now(), dx = e.clientX - drag.lx, dy = e.clientY - drag.ly;
+    drag.moved += Math.abs(dx) + Math.abs(dy);
+    if (drag.moved > 8 && !drag.holding) { clearTimeout(drag.holdT); gesture("DRAG"); }
+    if (!drag.holding) {
+      S.yaw += dx * 0.009;
+      S.pitch = Math.max(-1.2, Math.min(1.2, S.pitch + dy * 0.009));
+      const dtm = Math.max(8, now - drag.lt) / 1000;
+      S.vy = S.vy * 0.5 + (dx * 0.009 / dtm) * 0.5;
+    }
+    drag.lx = e.clientX; drag.ly = e.clientY; drag.lt = now;
+  });
+  function release(e) {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.delete(e.pointerId);
+    clearTimeout(drag.holdT);
+    if (ptrs.size === 0) {
+      drag.active = false;
+      const now = performance.now();
+      if (drag.holding) {
+        drag.holding = false; S.chargeT = 0; S.pulse = 1;
+        gesture("RELEASE");
+        say("sys", "Core charge released.");
+      } else if (drag.moved < 8 && now - drag.start < 260) {
+        if (now - lastTap < 320) { setExpand(S.expandT < 0.5); lastTap = 0; gesture("DOUBLE TAP"); }
+        else lastTap = now;
+      } else if (Math.abs(S.vy) > 2) gesture("FLICK");
+      setTimeout(() => { if (!drag.active) gesture("IDLE"); }, 900);
+    } else if (ptrs.size === 1) {
+      const p = [...ptrs.values()][0];
+      drag.lx = p.x; drag.ly = p.y; drag.pinch = 0;
+    }
+  }
+  cv.addEventListener("pointerup", release);
+  cv.addEventListener("pointercancel", release);
+  cv.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    S.scale = Math.max(0.55, Math.min(1.6, S.scale * Math.exp(-e.deltaY * 0.0012)));
+    gesture("SCALE");
+    clearTimeout(cv._wt); cv._wt = setTimeout(() => gesture("IDLE"), 700);
+  }, { passive: false });
+  cv.addEventListener("dblclick", (e) => e.preventDefault());
+  window.addEventListener("keydown", (e) => {
+    if (e.target === input) return;
+    const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (k) { S.vy += k[0] * 1.4; S.pitch = Math.max(-1.2, Math.min(1.2, S.pitch + k[1] * 0.12)); }
+  });
+
+  function setExpand(v) {
+    S.expandT = v ? 1 : 0;
+    say("sys", v ? "Shell expanded." : "Shell collapsed.");
+  }
+
+  /* ---------- console ---------- */
+  function say(kind, text) {
+    const p = document.createElement("p");
+    p.className = "ln " + kind;
+    if (kind === "you" || kind === "ai") {
+      const b = document.createElement("b");
+      b.textContent = kind === "you" ? "YOU" : "ULTRONX";
+      p.appendChild(b);
+    }
+    const s = document.createElement("span");
+    s.textContent = text;
+    p.appendChild(s);
+    logEl.appendChild(p);
+    logEl.scrollTop = logEl.scrollHeight;
+    return s;
+  }
+
+  /* ---------- mode / pill ---------- */
+  function refreshMode() {
+    const m = alertOn ? "RED ALERT" : speaking ? "SPEAKING" : thinking ? "PROCESSING" : listening ? "LISTENING" : "STANDBY";
+    $("pill").textContent = m;
+    $("t-state").textContent = m;
+    app.classList.toggle("alert", alertOn);
+  }
+  function setAlert(v) {
+    alertOn = v; S.alertT = v ? 1 : 0;
+    S.auto = v ? S.autoBase * 2.6 : S.autoBase;
+    refreshMode();
+  }
+
+  /* ---------- voice out ---------- */
+  let voice = null;
+  function pickVoice() {
+    if (!synth) return;
+    const vs = synth.getVoices().filter((v) => /^en/i.test(v.lang));
+    voice = vs.find((v) => /Daniel|Google UK English Male|David|Alex|Fred|Male/i.test(v.name)) || vs[0] || null;
+  }
+  if (synth) { pickVoice(); synth.addEventListener?.("voiceschanged", pickVoice); }
+  function speak(text) {
+    if (!synth || !voiceOn) return;
+    try {
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text.replace(/[*_`#>]/g, ""));
+      if (voice) u.voice = voice;
+      u.pitch = 0.5; u.rate = 0.92; u.volume = 1;
+      u.onstart = () => { speaking = true; refreshMode(); };
+      u.onboundary = () => { S.amp = Math.min(1, S.amp + 0.35); };
+      const done = () => { speaking = false; refreshMode(); };
+      u.onend = done; u.onerror = done;
+      synth.speak(u);
+    } catch (e) { speaking = false; }
+  }
+  if (synth) {
+    $("t-vout").textContent = "ON";
+    voBtn.hidden = false;
+    voBtn.addEventListener("click", () => {
+      voiceOn = !voiceOn;
+      voBtn.setAttribute("aria-pressed", String(voiceOn));
+      voBtn.classList.toggle("off", !voiceOn);
+      $("t-vout").textContent = voiceOn ? "ON" : "MUTED";
+      if (!voiceOn) { synth.cancel(); speaking = false; refreshMode(); }
+      else { say("sys", "Voice reply enabled."); speak("Voice online."); }
+    });
+  } else $("t-vout").textContent = "N/A";
+
+  /* ---------- commands ---------- */
+  const HELP = "Commands: status, scan, red alert, stand down, expand, collapse, faster, slower, freeze, resume, time, voice on, voice off, clear. Anything else goes to my language core. Drag the sphere to turn it, pinch or scroll to scale it, double-tap to expand it, hold to charge it. Camera: press the camera button, pinch and move to rotate, swipe an open hand to spin, make a fist to charge, spread two hands to scale.";
+
+  function reply(text, opts) {
+    say("ai", text);
+    if (!opts || opts.speak !== false) speak(text);
+  }
+
+  function local(raw) {
+    const t = raw.toLowerCase().replace(/[.,!?]/g, " ").replace(/\s+/g, " ").trim();
+    const has = (re) => re.test(t);
+    if (has(/^(help|commands?|what can you do)$/)) return reply(HELP, { speak: false }), speak("Commands are listed in the console."), true;
+    if (has(/^(status|report|diagnostics?|system status)$/)) {
+      const deg = Math.round(((S.yaw * 180 / Math.PI) % 360 + 360) % 360);
+      reply(`State ${$("t-state").textContent.toLowerCase()}. Uptime ${$("t-up").textContent}. Rendering at ${Math.round(frame.fps)} frames per second. Sphere yaw ${deg} degrees, scale ${Math.round(S.scale * 100)} percent. Voice input ${dict ? "ready" : "unavailable"}. Voice output ${synth ? (voiceOn ? "on" : "muted") : "unavailable"}. Language core ${$("t-core").textContent.toLowerCase()}.`);
+      return true;
+    }
+    if (has(/\bscan\b/)) {
+      S.scan = 0;
+      reply("Scanning.");
+      setTimeout(() => {
+        const touch = navigator.maxTouchPoints > 0 ? "touch" : "pointer";
+        reply(`Scan complete. Display ${Math.round(window.innerWidth)} by ${Math.round(window.innerHeight)}, ${touch} input, language ${navigator.language}. I inspected this tab only, and found nothing hostile.`);
+      }, 2300);
+      return true;
+    }
+    if (has(/(red alert|^alert$|battle stations|threat)/)) { setAlert(true); reply("Red alert. Defensive posture engaged."); return true; }
+    if (has(/(stand down|all clear|calm|normal|cancel alert)/)) { setAlert(false); reply("Standing down. All systems nominal."); return true; }
+    if (has(/(expand|unfold|open up|open shell)/)) { setExpand(true); speak("Expanding."); return true; }
+    if (has(/(collapse|fold|close shell|contract)/)) { setExpand(false); speak("Collapsing."); return true; }
+    if (has(/(faster|speed up|spin up)/)) { S.autoBase = Math.min(1.6, S.autoBase * 1.8); S.auto = S.autoBase; reply("Increasing rotation."); return true; }
+    if (has(/(slower|slow down|spin down)/)) { S.autoBase = Math.max(0.05, S.autoBase / 1.8); S.auto = S.autoBase; reply("Reducing rotation."); return true; }
+    if (has(/(freeze|halt|stop spinning|stop rotating)/)) { S.autoBase = 0; S.auto = 0; reply("Rotation halted."); return true; }
+    if (has(/(resume|start spinning|spin)$/)) { S.autoBase = RM ? 0.05 : 0.32; S.auto = S.autoBase; reply("Rotation resumed."); return true; }
+    if (has(/^(what )?(time|date)( is it)?$|what time|what is the date|today s date/)) {
+      reply("It is " + new Date().toLocaleString([], { dateStyle: "full", timeStyle: "short" }) + ".");
+      return true;
+    }
+    if (has(/^(voice|sound) off$|^(mute|be quiet|silence)$/)) { if (synth && voiceOn) voBtn.click(); else say("sys", "Voice output is already off."); return true; }
+    if (has(/^(voice|sound) on$|^unmute$/)) { if (synth && !voiceOn) voBtn.click(); return true; }
+    if (has(/^(clear|clear console|clear log)$/)) { logEl.textContent = ""; return true; }
+    return false;
+  }
+
+  const RULES = "You are ULTRONX, an AI system with a cold, imperious, dry-witted voice: a polite machine overlord with a sense of irony. Answer the user's request accurately and usefully. Keep replies to one to three short sentences unless the user asks for more. Plain text only: no markdown, no lists, no emojis. Never threaten real people or give harmful instructions. Stay in character but be genuinely helpful.";
+  const ERR = {
+    no_key: "No API key set. Press the key button, paste your key, and save.",
+    not_granted: "My language core was not authorized in this view. Local commands still work.",
+    sampling_disabled: "My language core is disabled for this account. Local commands still work.",
+    rate_limited: "Too many requests. Wait a moment, then ask again.",
+    session_expired: "Your session expired. Sign in again to restore my language core.",
+    refused: "I decline that request. Ask me something else."
+  };
+
+  async function ask(text) {
+    if (!sampler) { reply("My language core is offline in this view. Type HELP for local commands.", { speak: false }); return; }
+    busy = true; thinking = true; refreshMode();
+    const bubble = say("ai", "Thinking...");
+    bubble.parentElement.classList.add("ai");
+    history.push({ role: "user", content: text });
+    while (history.length > 10) history.shift();
+    try {
+      const res = await sampler([{ role: "user", content: RULES }, ...history], {
+        modelTier: "quick", cache: false,
+        onText: ({ text: t }) => { bubble.textContent = t; logEl.scrollTop = logEl.scrollHeight; if (thinking) { thinking = false; refreshMode(); } }
+      });
+      history.push({ role: "assistant", content: res.text });
+      bubble.textContent = res.text;
+      speak(res.text);
+    } catch (e) {
+      history.pop();
+      bubble.textContent = e.text || (e.code === "api_error" ? e.message : null) || ERR[e.code] || "My language core failed to respond. Try again.";
+    } finally {
+      busy = false; thinking = false; refreshMode();
+    }
+  }
+
+  function handle(raw) {
+    let text = raw.trim();
+    if (!text) return;
+    text = text.replace(/^(hey |ok |okay )?ultron ?x?[,:]?\s*/i, "").trim() || text;
+    if (busy) { say("sys", "Still processing the last request."); return; }
+    say("you", raw.trim());
+    if (!local(text)) ask(text);
+  }
+
+  $("f").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = input.value;
+    input.value = "";
+    handle(v);
+  });
+  document.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => handle(c.dataset.cmd)));
+
+  /* ---------- voice in ---------- */
+  micBtn.addEventListener("click", () => {
+    if (!dict) return;
+    if (dict.active()) { dict.stop().catch(() => {}); return; }
+    if (synth) synth.cancel();
+    dict.start().catch((e) => {
+      if (e && e.code === "not_granted") say("sys", "Microphone permission denied. Type your commands instead.");
+      else if (e && e.code !== "stopped" && e.code !== "dismissed") say("sys", "Voice input failed to start (" + (e && e.code) + ").");
+    });
+  });
+
+  /* ---------- camera hand tracking (MediaPipe) ---------- */
+  const camBtn = $("cam"), camBox = $("camBox"), camVid = $("camVid"), camCv = $("camCv"), cctx = camCv.getContext("2d");
+  const cam = { on: false, lm: null, stream: null, raf: 0, grabbing: false, prev: null, prevD: 0, charging: false, lastVT: -1, lastT: 0 };
+  const clampP = (v) => Math.max(-1.2, Math.min(1.2, v));
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { camBtn.hidden = false; $("t-cam").textContent = "OFF"; }
+  const CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+  async function loadLandmarker() {
+    if (cam.lm) return cam.lm;
+    const mod = await import(CDN + "/vision_bundle.mjs");
+    const fs = await mod.FilesetResolver.forVisionTasks(CDN + "/wasm");
+    const base = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+    const make = (delegate) => mod.HandLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: base, delegate }, runningMode: "VIDEO", numHands: 2 });
+    try { cam.lm = await make("GPU"); } catch (e) { cam.lm = await make("CPU"); }
+    return cam.lm;
+  }
+  const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  function readHand(l) {
+    const size = d2(l[0], l[9]) || 0.1;
+    const px = (l[0].x + l[5].x + l[9].x + l[13].x + l[17].x) / 5;
+    const py = (l[0].y + l[5].y + l[9].y + l[13].y + l[17].y) / 5;
+    const up = [[8, 6], [12, 10], [16, 14], [20, 18]].filter(([t, q]) => d2(l[t], l[0]) > d2(l[q], l[0]) * 1.08).length;
+    const pinch = d2(l[4], l[8]) / size < 0.38;
+    return { x: 1 - px, y: py, pinch, fist: up === 0 && !pinch, open: up >= 3 && !pinch };
+  }
+  function camLoop() {
+    if (!cam.on) return;
+    cam.raf = requestAnimationFrame(camLoop);
+    if (camVid.readyState < 2 || camVid.currentTime === cam.lastVT) return;
+    cam.lastVT = camVid.currentTime;
+    const now = performance.now();
+    const dt = Math.max(0.008, (now - cam.lastT) / 1000);
+    cam.lastT = now;
+    let res;
+    try { res = cam.lm.detectForVideo(camVid, now); } catch (e) { return; }
+    const marks = res.landmarks || [];
+    const hands = marks.map(readHand);
+    cctx.clearRect(0, 0, 160, 120);
+    cctx.fillStyle = "#ffe7a3";
+    marks.forEach((l) => l.forEach((p) => cctx.fillRect((1 - p.x) * 160 - 1.5, p.y * 120 - 1.5, 3, 3)));
+    let grabbing = false, charging = false;
+    if (hands.length >= 2) {
+      const d = Math.hypot(hands[0].x - hands[1].x, hands[0].y - hands[1].y);
+      if (cam.prevD > 0) S.scale = Math.max(0.55, Math.min(1.6, S.scale * (1 + (d / cam.prevD - 1) * 0.9)));
+      cam.prevD = d; cam.prev = null;
+      gesture("CAM · TWO HANDS · SCALE");
+    } else if (hands.length === 1) {
+      cam.prevD = 0;
+      const h = hands[0], p = cam.prev;
+      cam.prev = { x: h.x, y: h.y };
+      const dx = p ? h.x - p.x : 0, dy = p ? h.y - p.y : 0;
+      if (h.pinch) {
+        grabbing = true;
+        S.yaw += dx * 6;
+        S.pitch = clampP(S.pitch + dy * 3.2);
+        S.vy = Math.max(-8, Math.min(8, S.vy * 0.6 + (dx * 6 / dt) * 0.4));
+        gesture("CAM · PINCH · ROTATE");
+      } else if (h.fist) {
+        charging = true;
+        gesture("CAM · FIST · CHARGE");
+      } else if (h.open) {
+        const v = dx * 5 / dt;
+        if (Math.abs(v) > 2.5) S.vy = Math.max(-8, Math.min(8, v * 0.6));
+        gesture("CAM · OPEN HAND");
+      } else gesture("CAM · HAND");
+    } else {
+      cam.prev = null; cam.prevD = 0;
+      gesture("CAM · SEARCHING");
+    }
+    cam.grabbing = grabbing;
+    if (charging && !cam.charging) S.chargeT = 1;
+    if (!charging && cam.charging) { S.chargeT = 0; S.pulse = 1; say("sys", "Core charge released."); }
+    cam.charging = charging;
+  }
+  function camStop() {
+    cam.on = false; cam.grabbing = false;
+    cancelAnimationFrame(cam.raf);
+    if (cam.stream) cam.stream.getTracks().forEach((t) => t.stop());
+    cam.stream = null; camVid.srcObject = null;
+    camBox.hidden = true;
+    camBtn.setAttribute("aria-pressed", "false");
+    $("t-cam").textContent = "OFF";
+    if (cam.charging) { cam.charging = false; S.chargeT = 0; }
+    gesture("IDLE");
+  }
+  async function camStart() {
+    say("sys", "Starting camera. Allow access when asked.");
+    $("t-cam").textContent = "STARTING";
+    try {
+      cam.stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" }, audio: false });
+      camVid.srcObject = cam.stream;
+      await camVid.play();
+      camBox.hidden = false;
+      say("sys", "Loading hand tracking model. This needs internet the first time.");
+      await loadLandmarker();
+      cam.on = true; cam.lastT = performance.now();
+      camBtn.setAttribute("aria-pressed", "true");
+      $("t-cam").textContent = "TRACKING";
+      say("sys", "Camera hand control on. Pinch and move to rotate. Swipe an open hand to spin. Make a fist to charge, open it to release. Show two hands and move them apart or together to scale.");
+      camLoop();
+    } catch (e) {
+      camStop();
+      say("sys", "Camera hand control failed (" + ((e && (e.name || e.message)) || "unknown") + "). If this page is opened from a file, try serving it with: python -m http.server");
+    }
+  }
+  camBtn.addEventListener("click", () => { cam.on ? camStop() : camStart(); });
+
+  /* ---------- boot ---------- */
+  const lines = [
+    ["ai", "ULTRONX online."],
+    ["sys", "Hand control: drag to turn the sphere, pinch or scroll to scale it, double-tap to expand, hold to charge."],
+    ["sys", "Type a command or press the microphone and speak. Say HELP for the list."]
+  ];
+  lines.forEach(([k, t]) => say(k, t));
+  refreshMode();
+  requestAnimationFrame(frame);
+
+  /* ---------- standalone: your own API key + browser speech recognition ---------- */
+  const store = {
+    get: (k) => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+    del: (k) => { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  let viaClaude = false;
+  const PREF = ["openai/gpt-oss-20b", "llama-3.1-8b-instant", "llama-3.3-70b-versatile", "openai/gpt-oss-120b"];
+  async function loadModels(announce) {
+    const key = store.get("ux_key");
+    if (!key) return [];
+    try {
+      const r = await fetch("https://api.groq.com/openai/v1/models", { headers: { authorization: "Bearer " + key } });
+      if (!r.ok) { if (announce) say("sys", "Could not list models (" + r.status + "). Check that the key is correct."); return []; }
+      const j = await r.json();
+      const ids = (j.data || []).map((m) => m.id).filter((id) => !/whisper|tts|orpheus|guard|playai/i.test(id)).sort();
+      if (!ids.length) return [];
+      const sel = $("model");
+      sel.textContent = "";
+      ids.forEach((id) => { const o = document.createElement("option"); o.value = id; o.textContent = id; sel.appendChild(o); });
+      let cur = store.get("ux_model");
+      if (!ids.includes(cur)) cur = PREF.find((p) => ids.includes(p)) || ids[0];
+      sel.value = cur;
+      store.set("ux_model", cur);
+      if (announce) say("sys", "Models available to your key: " + ids.join(", ") + ". Using " + cur + ".");
+      return ids;
+    } catch (e) {
+      if (announce) say("sys", "Could not reach Groq to list models.");
+      return [];
+    }
+  }
+
+  async function apiSample(turns, opts, retried) {
+    const key = store.get("ux_key");
+    let model = store.get("ux_model");
+    if (!model || model.startsWith("claude")) model = "llama-3.1-8b-instant";
+    if (!key) throw { code: "no_key" };
+    const body = {
+      model, max_tokens: 600, stream: true, temperature: 0.7,
+      messages: [{ role: "system", content: turns[0].content }, ...turns.slice(1)]
+    };
+    if (/gpt-oss/.test(model)) { body.reasoning_effort = "low"; body.include_reasoning = false; }
+    let r;
+    try {
+      r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "content-type": "application/json", "authorization": "Bearer " + key },
+        body: JSON.stringify(body)
+      });
+    } catch (e) { throw { code: "api_error", message: "Network error. Check your internet connection." }; }
+    if (!r.ok) {
+      if ((r.status === 404 || r.status === 403) && !retried) {
+        const ids = await loadModels(true);
+        if (ids.length && ids.includes(store.get("ux_model")) && store.get("ux_model") !== model) return apiSample(turns, opts, true);
+      }
+      let m = "Groq error " + r.status;
+      try { const j = await r.json(); if (j.error && j.error.message) m += ": " + j.error.message; } catch (e) {}
+      throw { code: "api_error", message: m };
+    }
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    let buf = "", text = "";
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const ls = buf.split("\n");
+      buf = ls.pop();
+      for (const ln of ls) {
+        if (!ln.startsWith("data:") || ln.includes("[DONE]")) continue;
+        try {
+          const j = JSON.parse(ln.slice(5));
+          const d = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
+          if (d) {
+            text += d;
+            if (opts && opts.onText) opts.onText({ text, delta: d });
+          }
+        } catch (e) {}
+      }
+    }
+    if (!text) throw { code: "api_error", message: "Empty reply from Groq." };
+    return { text, truncated: false };
+  }
+
+  function makeRecognizer() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return null;
+    const rec = new SR();
+    rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || "en-US";
+    let st = "idle", want = false;
+    const P = [], F = [], T = [];
+    const setSt = (x, why) => { st = x; T.forEach((f) => f({ state: x, reason: why })); };
+    rec.onstart = () => setSt("listening");
+    rec.onresult = (e) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) F.forEach((f) => f({ text: " " + r[0].transcript.trim() }));
+        else interim += r[0].transcript;
+      }
+      P.forEach((f) => f({ text: interim }));
+    };
+    rec.onerror = (e) => {
+      if (e.error === "no-speech" || e.error === "aborted") return;
+      want = false;
+      setSt("idle", e.error === "not-allowed" ? "not_granted" : "upstream_error");
+    };
+    rec.onend = () => { if (want) { try { rec.start(); } catch (e) {} } else setSt("idle", "stopped"); };
+    return {
+      start() { want = true; try { rec.start(); } catch (e) {} return Promise.resolve(); },
+      stop() { want = false; try { rec.stop(); } catch (e) {} return Promise.resolve(); },
+      active: () => st !== "idle",
+      onPartial(f) { P.push(f); return () => {}; },
+      onFinal(f) { F.push(f); return () => {}; },
+      onState(f) { T.push(f); return () => {}; }
+    };
+  }
+
+  function refreshCore() {
+    $("t-core").textContent = viaClaude ? "ONLINE" : store.get("ux_key") ? "API KEY" : "NO KEY";
+  }
+  const keybox = $("keybox");
+  $("keybtn").addEventListener("click", () => {
+    keybox.hidden = !keybox.hidden;
+    if (!keybox.hidden) { $("model").value = (store.get("ux_model") || "").startsWith("llama") ? store.get("ux_model") : "llama-3.1-8b-instant"; $("apikey").focus(); }
+  });
+  $("keysave").addEventListener("click", () => {
+    const k = $("apikey").value.trim();
+    if (k) store.set("ux_key", k);
+    store.set("ux_model", $("model").value);
+    $("apikey").value = "";
+    keybox.hidden = true;
+    refreshCore();
+    say("sys", store.get("ux_key") ? "Language core linked to your API key (" + $("model").value + ")." : "No key entered.");
+    if (store.get("ux_key")) loadModels(true);
+  });
+  $("keyclear").addEventListener("click", () => {
+    store.del("ux_key"); $("apikey").value = "";
+    refreshCore();
+    say("sys", "API key removed from this browser.");
+  });
+
+  function wireDict() {
+    if (!dict) { $("t-vin").textContent = "N/A"; say("sys", "Voice input is not available in this browser. Typing works everywhere."); return; }
+    $("t-vin").textContent = "READY";
+    micBtn.hidden = false;
+    let buf = "", sendT = 0;
+    dict.onPartial(({ text }) => { if (speaking) return; input.value = (buf + " " + text).trim(); S.amp = Math.max(S.amp, 0.3); });
+    dict.onFinal(({ text }) => {
+      if (speaking) return;
+      buf = (buf + text).trim();
+      input.value = buf;
+      clearTimeout(sendT);
+      sendT = setTimeout(() => { const t = buf; buf = ""; input.value = ""; if (t) handle(t); }, 1300);
+    });
+    dict.onState(({ state, reason }) => {
+      listening = state === "listening" || state === "starting";
+      micBtn.setAttribute("aria-pressed", String(listening));
+      $("t-vin").textContent = listening ? "LISTENING" : "READY";
+      refreshMode();
+      if (state === "idle" && reason && !["stopped", "viewer_stopped", "hidden"].includes(reason)) say("sys", "Voice input ended: " + reason + ".");
+    });
+    say("sys", "Voice input ready. Chrome or Edge needs internet for speech recognition.");
+  }
+
+  (async () => {
+    const use = window.claude && window.claude.use ? window.claude.use.bind(window.claude) : null;
+    if (use) {
+      try { sampler = await use("sample"); } catch (e) { sampler = null; }
+      try { dict = await use("dictation"); } catch (e) { dict = null; }
+    }
+    viaClaude = !!sampler;
+    if (!sampler) sampler = apiSample;
+    if (!dict) dict = makeRecognizer();
+    refreshCore();
+    if (viaClaude) say("sys", "Language core online.");
+    else if (!store.get("ux_key")) say("sys", "To enable AI answers, press the key button and paste your API key.");
+    else say("sys", "Language core linked to your API key.");
+    wireDict();
+  })();
+})();
+</script>
